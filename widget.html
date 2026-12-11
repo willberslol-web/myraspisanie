@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Мое Расписание</title>
+<style>
+    body { background-color: #000; display: flex; justify-content: center; align-items: center; height: 100vh; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; margin: 0; }
+    .widget { background: linear-gradient(145deg, #2a2a2a 0%, #111111 100%); border-radius: 24px; padding: 20px; width: 340px; color: #ffffff; box-shadow: 0 10px 30px rgba(0,0,0,0.5); box-sizing: border-box; }
+    .header-left .room { font-size: 12px; color: #888; margin-bottom: 2px; }
+    .header-left .lesson-num { font-size: 12px; color: #4da6ff; font-weight: bold; margin-bottom: 4px; }
+    .header-left .title { font-size: 22px; font-weight: bold; display: flex; align-items: center; gap: 8px; }
+    .body { display: flex; justify-content: space-between; margin-top: 20px; }
+    .left-col { display: flex; flex-direction: column; justify-content: flex-end; width: 40%; }
+    .progress-circle { position: relative; width: 50px; height: 50px; margin-bottom: 10px; }
+    .progress-circle svg { transform: rotate(-90deg); }
+    .progress-circle .bg { fill: none; stroke: #333; stroke-width: 4; }
+    .progress-circle .progress { fill: none; stroke: #4da6ff; stroke-width: 4; stroke-dasharray: 125; stroke-linecap: round; transition: stroke-dashoffset 1s; }
+    .progress-text { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); font-size: 14px; font-weight: bold; }
+    .next-lesson { font-size: 11px; color: #888; margin-bottom: 4px; }
+    .next-lesson-title { font-size: 14px; font-weight: bold; display: flex; align-items: center; gap: 6px; }
+    .right-col { width: 55%; }
+    .schedule-list { list-style: none; padding: 0; margin: 0; font-size: 12px; color: #aaa; }
+    .schedule-list li { margin-bottom: 6px; }
+    .schedule-list li.active { color: #4da6ff; font-weight: bold; }
+</style>
+</head>
+<body>
+
+<div class="widget">
+    <div class="header">
+        <div class="header-left">
+            <div class="room" id="room-text">каб. - <span class="lesson-num" id="lesson-num-text">УРОК -</span></div>
+            <div class="title"><span id="icon-text">📘</span> <span id="title-text">---</span></div>
+        </div>
+    </div>
+    <div class="body">
+        <div class="left-col">
+            <div class="progress-circle">
+                <svg width="50" height="50">
+                    <circle class="bg" cx="25" cy="25" r="20"></circle>
+                    <circle class="progress" id="progress-ring" cx="25" cy="25" r="20" style="stroke-dashoffset: 125;"></circle>
+                </svg>
+                <div class="progress-text" id="progress-text">0</div>
+            </div>
+            <div class="next-lesson">Далее:</div>
+            <div class="next-lesson-title" id="next-lesson-text"><span>⏳</span> Поиск...</div>
+        </div>
+        <div class="right-col">
+            <ul class="schedule-list" id="schedule-list"></ul>
+        </div>
+    </div>
+</div>
+
+<script>
+    // ВАШЕ РАСПИСАНИЕ ВСТРОЕНО СЮДА (10Б, Пятница)
+    const mySchedule = [
+      { "id": 1, "start": "08:00", "end": "08:40", "subject": "Физика", "room": "314", "icon": "⚛️" },
+      { "id": 2, "start": "08:50", "end": "09:30", "subject": "Физика", "room": "314", "icon": "⚛️" },
+      { "id": 3, "start": "09:50", "end": "10:30", "subject": "География", "room": "216", "icon": "🌍" },
+      { "id": 4, "start": "10:50", "end": "11:30", "subject": "Литература", "room": "110", "icon": "📚" },
+      { "id": 5, "start": "11:50", "end": "12:30", "subject": "Биология", "room": "107", "icon": "🧬" },
+      { "id": 6, "start": "12:40", "end": "13:20", "subject": "Россия. Мои горизонты", "room": "210", "icon": "🇷🇺" }
+    ];
+
+    function timeToMinutes(t) { const [h, m] = t.split(':').map(Number); return h * 60 + m; }
+
+    function updateWidget() {
+        const now = new Date();
+        const currentMinutes = now.getHours() * 60 + now.getMinutes();
+
+        let currentLesson = null;
+        let nextLesson = null;
+
+        for (let i = 0; i < mySchedule.length; i++) {
+            const lesson = mySchedule[i];
+            const start = timeToMinutes(lesson.start);
+            const end = timeToMinutes(lesson.end);
+
+            if (currentMinutes >= start && currentMinutes < end) currentLesson = lesson;
+            else if (currentMinutes < start && !nextLesson) nextLesson = lesson;
+        }
+
+        if (currentLesson) {
+            document.getElementById('room-text').innerHTML = `каб. ${currentLesson.room} <span class="lesson-num">УРОК ${currentLesson.id}</span>`;
+            document.getElementById('title-text').textContent = currentLesson.subject;
+            document.getElementById('icon-text').textContent = currentLesson.icon || '📘';
+            
+            const start = timeToMinutes(currentLesson.start);
+            const end = timeToMinutes(currentLesson.end);
+            const total = end - start;
+            const timeLeft = end - currentMinutes;
+            document.getElementById('progress-ring').style.strokeDashoffset = 125 - (125 * (timeLeft / total));
+            document.getElementById('progress-text').textContent = timeLeft;
+        } else if (nextLesson) {
+            document.getElementById('room-text').innerHTML = `каб. ${nextLesson.room} <span class="lesson-num">УРОК ${nextLesson.id}</span>`;
+            document.getElementById('title-text').textContent = "Перемена";
+            document.getElementById('icon-text').textContent = "⏳";
+            document.getElementById('progress-ring').style.strokeDashoffset = 125;
+            document.getElementById('progress-text').textContent = "0";
+        } else {
+            document.getElementById('room-text').innerHTML = `Уроки закончены`;
+            document.getElementById('title-text').textContent = "Отдых";
+            document.getElementById('icon-text').textContent = "🏠";
+        }
+
+        if (nextLesson) {
+            document.getElementById('next-lesson-text').innerHTML = `<span>${nextLesson.icon || '📚'}</span> ${nextLesson.subject} (${nextLesson.room})`;
+        } else {
+            document.getElementById('next-lesson-text').innerHTML = `<span>🏠</span> Домой`;
+        }
+
+        const listContainer = document.getElementById('schedule-list');
+        listContainer.innerHTML = '';
+        mySchedule.forEach(lesson => {
+            const li = document.createElement('li');
+            li.textContent = `${lesson.id}. ${lesson.subject} (${lesson.room})`;
+            if (currentLesson && lesson.id === currentLesson.id) li.classList.add('active');
+            listContainer.appendChild(li);
+        });
+    }
+
+    updateWidget();
+    setInterval(updateWidget, 60000); 
+</script>
+</body>
+</html>
